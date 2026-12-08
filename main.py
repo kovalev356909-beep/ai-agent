@@ -1,35 +1,46 @@
-cart = []
+import logic
 
 
-def add_product(name: str, price_str: str) -> str:
-    try:
-        price = int(price_str)
-        if price < 0:
-            return "Ошибка: цена не может быть отрицательной."
-        cart.append({"name": name, "price": price})
-        return f"{name} ({price} руб.) добавлено в корзину."
-    except ValueError:
-        return "Ошибка: цена должна быть целым числом. Пример: add Молоко 80"
+def print_help():
+    print("\nДоступные команды:")
+    print("  add <название> <цена> - Добавить продукт (пример: add Хлеб 50)")
+    print("  list                  - Показать корзину")
+    print("  checkout              - Оформить заказ")
+    print("  help                  - Показать эту справку")
+    print("  exit                  - Выйти из программы\n")
 
 
-def show_cart() -> str:
-    if not cart:
-        return "Корзина пуста."
+def main():
+    print("Привет! Я твой консольный помощник по заказу продуктов Самокат.")
+    print("Напиши 'help', чтобы узнать, что я умею.")
 
-    result = "\n--- Ваша корзина Самокат ---\n"
-    total = 0
-    for i, item in enumerate(cart):
-        result += f"{i + 1}. {item['name']} — {item['price']} руб.\n"
-        total += item["price"]
+    while True:
+        user_input = input("\nВведи команду > ").strip()
 
-    result += f"\nИтого к оплате: {total} руб."
-    return result
+        if not user_input:
+            print("Ошибка: пустая команда. Введи что-нибудь.")
+            continue
+
+        parts = user_input.split(" ", 2)
+        command = parts[0].lower()
+
+        if command == "exit":
+            print("Пока! Хорошего дня.")
+            break
+        elif command == "help":
+            print_help()
+        elif command == "add":
+            if len(parts) < 3:
+                print("Ошибка: укажи название и цену. Пример: add Молоко 80")
+            else:
+                print(logic.add_product(parts[1], parts[2]))
+        elif command == "list":
+            print(logic.show_cart())
+        elif command == "checkout":
+            print(logic.checkout())
+        else:
+            print(f"Ошибка: неизвестная команда '{command}'. Напиши 'help' для списка команд.")
 
 
-def checkout() -> str:
-    if not cart:
-        return "Ошибка: корзина пуста, нечего заказывать."
-
-    total = sum(item["price"] for item in cart)
-    cart.clear()
-    return f"Заказ на сумму {total} руб. успешно оформлен! Курьер уже в пути."
+if __name__ == "__main__":
+    main()
