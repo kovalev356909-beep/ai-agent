@@ -1,6 +1,7 @@
 import pytest
 
 import logic
+import storage
 from logic import add_product, cart, checkout, show_cart
 
 
@@ -93,7 +94,7 @@ def test_invalid_remove_keeps_cart(number):
 def test_bad_storage_is_preserved(contents):
     logic.STORAGE_FILE.parent.mkdir()
     logic.STORAGE_FILE.write_bytes(contents)
-    with pytest.raises(ValueError):
+    with pytest.raises(storage.StorageError):
         logic.load_cart()
     assert logic.STORAGE_FILE.read_bytes() == contents
 
@@ -106,9 +107,34 @@ def test_partial_write_keeps_last_saved_cart(monkeypatch):
         file.write("[")
         raise OSError("диск заполнен")
 
-    monkeypatch.setattr(logic.json, "dump", interrupted_dump)
-    with pytest.raises(OSError, match="диск заполнен"):
+    monkeypatch.setattr(storage.json, "dump", interrupted_dump)
+    with pytest.raises(storage.StorageError, match="Не удалось сохранить") as error:
         checkout()
+    assert isinstance(error.value.__cause__, OSError)
+    assert "диск заполнен" in str(error.value.__cause__)
     assert cart == [{"name": "Хлеб", "price": 50}]
     assert logic.STORAGE_FILE.read_bytes() == original
     assert list(logic.STORAGE_FILE.parent.iterdir()) == [logic.STORAGE_FILE]
+
+
+def test_storage_uses_supplied_path(tmp_path):
+    path = tmp_path / "другая корзина" / "товары.json"
+    items = [{"name": "Чай", "price": 75}]
+    storage.save_cart(path, items)
+    assert storage.load_cart(path) == items
+    assert cart == []
+    assert not logic.STORAGE_FILE.exists()
+
+
+def test_storage_reports_cleanup_failure(tmp_path, monkeypatch):
+    path = tmp_path / "cart.json"
+    path.mkdir()
+
+    def deny_cleanup(temporary_path, **kwargs):
+        raise PermissionError("нет доступа")
+
+    monkeypatch.setattr(type(path), "unlink", deny_cleanup)
+    with pytest.raises(storage.StorageError, match="временный файл") as error:
+        storage.save_cart(path, [])
+    assert isinstance(error.value.__cause__, PermissionError)
+    assert path.is_dir()

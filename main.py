@@ -1,4 +1,5 @@
 import logic
+from storage import StorageError
 
 
 def print_help():
@@ -14,7 +15,7 @@ def print_help():
 def main():
     try:
         logic.cart[:] = logic.load_cart()
-    except (OSError, ValueError) as error:
+    except StorageError as error:
         print(f"Ошибка чтения корзины: {error}")
         return 1
     print("Привет! Я твой консольный помощник по заказу продуктов Самокат.")
@@ -62,7 +63,7 @@ def main():
                     f"Ошибка: неизвестная команда '{command}'. "
                     "Напиши 'help' для списка команд."
                 )
-        except (OSError, UnicodeError) as error:
+        except StorageError as error:
             print(f"Ошибка сохранения корзины: {error}")
 
 

@@ -1,52 +1,22 @@
-import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+
+import storage
 
 STORAGE_FILE = Path("data", "cart.json")
 cart = []
 
 
-def _valid_name(name: object) -> bool:
-    if not isinstance(name, str) or not name.strip():
-        return False
-    try:
-        # JSON допускает одиночный суррогат, который нельзя записать в UTF-8.
-        name.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
 def load_cart() -> list:
-    try:
-        with STORAGE_FILE.open("r", encoding="utf-8") as file:
-            items = json.load(file)
-    except FileNotFoundError:
-        return []
-
-    if not isinstance(items, list) or any(
-        not isinstance(item, dict)
-        or not _valid_name(item.get("name"))
-        or type(item.get("price")) is not int
-        or item["price"] < 0
-        for item in items
-    ):
-        raise ValueError("неверный формат корзины")
-    return items
+    return storage.load_cart(STORAGE_FILE)
 
 
 def save_cart(items: list) -> None:
-    STORAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=STORAGE_FILE.parent) as directory:
-        temporary = Path(directory) / STORAGE_FILE.name
-        with temporary.open("w", encoding="utf-8") as file:
-            json.dump(items, file, ensure_ascii=False, indent=4)
-        temporary.replace(STORAGE_FILE)
-        cart[:] = items
+    storage.save_cart(STORAGE_FILE, items)
+    cart[:] = items
 
 
 def add_product(name: str, price_str: str) -> str:
-    if not _valid_name(name):
+    if not storage.valid_name(name):
         return "Ошибка: укажи непустое название товара в UTF-8."
     try:
         price = int(price_str)
