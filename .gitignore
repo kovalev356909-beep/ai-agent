@@ -1,2 +1,8 @@
 .env
 __pycache__/
+.venv/
+venv/
+.idea/
+.ruff_cache/
+data/
+.pytest_cache/
