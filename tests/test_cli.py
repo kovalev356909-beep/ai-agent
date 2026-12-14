@@ -117,3 +117,43 @@ def test_cli_can_retry_after_write_error(tmp_path, monkeypatch, capsys):
     assert "Корзина пуста." in output
     assert "Чай (75 руб.) добавлено" in output
     assert logic.load_cart() == [{"name": "Чай", "price": 75}]
+
+
+def test_product_input_errors_do_not_interrupt_cli(tmp_path):
+    result = run_cli(tmp_path, "help", "product", "product abc", "list", "exit")
+    assert result.returncode == 0
+    assert "product <штрихкод>" in result.stdout
+    assert "укажи один штрихкод" in result.stdout
+    assert "штрихкод должен содержать" in result.stdout
+    assert "Корзина пуста." in result.stdout
+
+
+def test_product_cli_shows_result_and_recovers_after_timeout(
+    tmp_path, monkeypatch, capsys
+):
+    import httpx
+
+    import products
+
+    monkeypatch.chdir(tmp_path)
+    attempts = iter([True, False])
+
+    def respond(request):
+        if next(attempts):
+            raise httpx.ReadTimeout("test timeout", request=request)
+        return httpx.Response(200, json={"product": {"product_name": "Хлеб"}})
+
+    def lookup(barcode):
+        return products.lookup_product(barcode, transport=httpx.MockTransport(respond))
+
+    monkeypatch.setattr(main, "lookup_product", lookup)
+    commands = iter(["product 3017620422003", "product 3017620422003", "list", "exit"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(commands))
+    main.main()
+
+    output = capsys.readouterr().out
+    assert "истекло время ожидания" in output
+    assert "Товар: Хлеб" in output
+    assert "Nutri-Score: нет данных" in output
+    assert "Корзина пуста." in output
+    assert not (tmp_path / "data" / "cart.json").exists()
