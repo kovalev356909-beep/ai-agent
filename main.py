@@ -11,11 +11,19 @@ def print_help():
 
 
 def main():
+    try:
+        logic.cart[:] = logic.load_cart()
+    except (OSError, ValueError) as error:
+        print(f"Ошибка чтения корзины: {error}")
+        return 1
     print("Привет! Я твой консольный помощник по заказу продуктов Самокат.")
     print("Напиши 'help', чтобы узнать, что я умею.")
 
     while True:
-        user_input = input("\nВведи команду > ").strip()
+        try:
+            user_input = input("\nВведи команду > ").strip()
+        except EOFError:
+            break
 
         if not user_input:
             print("Ошибка: пустая команда. Введи что-нибудь.")
@@ -28,26 +36,29 @@ def main():
             print(f"Ошибка: команда '{command}' не принимает аргументы.")
             continue
 
-        if command == "exit":
-            print("Пока! Хорошего дня.")
-            break
-        elif command == "help":
-            print_help()
-        elif command == "add":
-            if len(parts) != 3 or not parts[1]:
-                print("Ошибка: укажи название и цену. Пример: add Молоко 80")
+        try:
+            if command == "exit":
+                print("Пока! Хорошего дня.")
+                break
+            elif command == "help":
+                print_help()
+            elif command == "add":
+                if len(parts) != 3 or not parts[1]:
+                    print("Ошибка: укажи название и цену. Пример: add Молоко 80")
+                else:
+                    print(logic.add_product(parts[1], parts[2]))
+            elif command == "list":
+                print(logic.show_cart())
+            elif command == "checkout":
+                print(logic.checkout())
             else:
-                print(logic.add_product(parts[1], parts[2]))
-        elif command == "list":
-            print(logic.show_cart())
-        elif command == "checkout":
-            print(logic.checkout())
-        else:
-            print(
-                f"Ошибка: неизвестная команда '{command}'. "
-                "Напиши 'help' для списка команд."
-            )
+                print(
+                    f"Ошибка: неизвестная команда '{command}'. "
+                    "Напиши 'help' для списка команд."
+                )
+        except OSError as error:
+            print(f"Ошибка сохранения корзины: {error}")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
