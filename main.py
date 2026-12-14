@@ -5,6 +5,7 @@ def print_help():
     print("\nДоступные команды:")
     print("  add <название> <цена> - Добавить продукт (пример: add Хлеб 50)")
     print("  list                  - Показать корзину")
+    print("  remove <номер>        - Удалить один товар по номеру из list")
     print("  checkout              - Оформить заказ")
     print("  help                  - Показать эту справку")
     print("  exit                  - Выйти из программы\n")
@@ -47,6 +48,11 @@ def main():
                     print("Ошибка: укажи название и цену. Пример: add Молоко 80")
                 else:
                     print(logic.add_product(parts[1], parts[2]))
+            elif command == "remove":
+                if len(parts) == 2:
+                    print(logic.remove_product(parts[1]))
+                else:
+                    print("Ошибка: укажи один номер товара. Пример: remove 1")
             elif command == "list":
                 print(logic.show_cart())
             elif command == "checkout":

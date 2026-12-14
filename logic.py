@@ -72,3 +72,15 @@ def checkout() -> str:
     total = sum(item["price"] for item in cart)
     save_cart([])
     return f"Заказ на сумму {total} руб. успешно оформлен! Курьер уже в пути."
+
+
+def remove_product(number: str) -> str:
+    try:
+        index = int(number) - 1
+    except ValueError:
+        return "Ошибка: укажи целый номер товара из списка."
+    if not 0 <= index < len(cart):
+        return "Ошибка: товара с таким номером нет."
+    name = cart[index]["name"]
+    save_cart(cart[:index] + cart[index + 1 :])
+    return f"{name} удалено из корзины."
