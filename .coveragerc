@@ -1,0 +1,11 @@
+[run]
+source = .
+omit =
+    main.py
+    tests/*
+    .venv/*
+    venv/*
+
+[report]
+show_missing = True
+precision = 2
