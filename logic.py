@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 
 STORAGE_FILE = Path("data", "cart.json")
 cart = []
@@ -12,7 +12,6 @@ def load_cart() -> list:
             items = json.load(file)
     except FileNotFoundError:
         return []
-
 
     if not isinstance(items, list) or any(
         not isinstance(item, dict)
@@ -27,28 +26,23 @@ def load_cart() -> list:
 
 def save_cart(items: list) -> None:
     STORAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=STORAGE_FILE.parent, delete=False
-    ) as file:
-        temporary = Path(file.name)
-        try:
+    with TemporaryDirectory(dir=STORAGE_FILE.parent) as directory:
+        temporary = Path(directory) / STORAGE_FILE.name
+        with temporary.open("w", encoding="utf-8") as file:
             json.dump(items, file, ensure_ascii=False, indent=4)
-            file.close()
-            temporary.replace(STORAGE_FILE)
-        finally:
-            temporary.unlink(missing_ok=True)
-    cart[:] = items
+        temporary.replace(STORAGE_FILE)
+        cart[:] = items
 
 
 def add_product(name: str, price_str: str) -> str:
     try:
         price = int(price_str)
-        if price < 0:
-            return "Ошибка: цена не может быть отрицательной."
-        save_cart([*cart, {"name": name, "price": price}])
-        return f"{name} ({price} руб.) добавлено в корзину."
     except ValueError:
         return "Ошибка: цена должна быть целым числом. Пример: add Молоко 80"
+    if price < 0:
+        return "Ошибка: цена не может быть отрицательной."
+    save_cart([*cart, {"name": name, "price": price}])
+    return f"{name} ({price} руб.) добавлено в корзину."
 
 
 def show_cart() -> str:
@@ -83,4 +77,4 @@ def remove_product(number: str) -> str:
         return "Ошибка: товара с таким номером нет."
     name = cart[index]["name"]
     save_cart(cart[:index] + cart[index + 1 :])
-    return f"{name} удалено из корзины."
+    return f"Товар «{name}» удалён из корзины."

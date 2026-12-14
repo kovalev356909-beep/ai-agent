@@ -62,7 +62,7 @@ def main():
                     f"Ошибка: неизвестная команда '{command}'. "
                     "Напиши 'help' для списка команд."
                 )
-        except OSError as error:
+        except (OSError, UnicodeError) as error:
             print(f"Ошибка сохранения корзины: {error}")
 
 
