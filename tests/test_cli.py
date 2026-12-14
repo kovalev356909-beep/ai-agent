@@ -2,6 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 import logic
 import main
 
@@ -75,14 +77,23 @@ def test_cli_continues_after_invalid_commands(tmp_path):
     assert result.stdout.count("укажи один номер товара") == 2
 
 
-def test_cli_reports_unreadable_cart(tmp_path):
+@pytest.mark.parametrize(
+    "contents",
+    [
+        b"{",
+        b'[{"name": " ", "price": 50}]',
+        rb'[{"name": "\ud800", "price": 50}]',
+    ],
+    ids=["invalid-json", "blank-name", "invalid-unicode-name"],
+)
+def test_cli_reports_unreadable_cart(tmp_path, contents):
     storage = tmp_path / "data" / "cart.json"
     storage.parent.mkdir()
-    storage.write_bytes(b"{")
+    storage.write_bytes(contents)
     result = run_cli(tmp_path, "add Хлеб 50", "exit")
     assert result.returncode == 1
     assert "Ошибка чтения корзины" in result.stdout
-    assert storage.read_bytes() == b"{"
+    assert storage.read_bytes() == contents
 
 
 def test_cli_can_retry_after_write_error(tmp_path, monkeypatch, capsys):

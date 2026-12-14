@@ -31,6 +31,15 @@ def test_add_product_error(price, message):
     assert not logic.STORAGE_FILE.exists()
 
 
+@pytest.mark.parametrize("name", ["   ", "\ud800"])
+def test_add_rejects_invalid_name(name):
+    add_product("Хлеб", "50")
+    original = logic.STORAGE_FILE.read_bytes()
+    assert "Ошибка" in add_product(name, "80")
+    assert logic.STORAGE_FILE.read_bytes() == original
+    assert cart == logic.load_cart() == [{"name": "Хлеб", "price": 50}]
+
+
 def test_show_cart():
     add_product("Молоко", "80")
     add_product("Хлеб", "50")

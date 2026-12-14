@@ -6,6 +6,17 @@ STORAGE_FILE = Path("data", "cart.json")
 cart = []
 
 
+def _valid_name(name: object) -> bool:
+    if not isinstance(name, str) or not name.strip():
+        return False
+    try:
+        # JSON допускает одиночный суррогат, который нельзя записать в UTF-8.
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def load_cart() -> list:
     try:
         with STORAGE_FILE.open("r", encoding="utf-8") as file:
@@ -15,7 +26,7 @@ def load_cart() -> list:
 
     if not isinstance(items, list) or any(
         not isinstance(item, dict)
-        or not isinstance(item.get("name"), str)
+        or not _valid_name(item.get("name"))
         or type(item.get("price")) is not int
         or item["price"] < 0
         for item in items
@@ -35,6 +46,8 @@ def save_cart(items: list) -> None:
 
 
 def add_product(name: str, price_str: str) -> str:
+    if not _valid_name(name):
+        return "Ошибка: укажи непустое название товара в UTF-8."
     try:
         price = int(price_str)
     except ValueError:
