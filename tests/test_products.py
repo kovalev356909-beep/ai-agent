@@ -66,8 +66,25 @@ def test_unsuccessful_responses(status, body, message):
 
 def test_optional_grade_may_be_unavailable():
     def respond(request):
-        return httpx.Response(200, json={"product": {"product_name": "Хлеб"}})
+        return httpx.Response(200, json={"product": {"product_name": " Хлеб ржаной "}})
 
     assert lookup_product(BARCODE, transport=httpx.MockTransport(respond)) == Product(
-        "Хлеб", None
+        "Хлеб ржаной", None
     )
+
+
+@pytest.mark.parametrize("name", [None, 42, "  "])
+def test_product_name_requires_non_empty_text(name):
+    def respond(request):
+        return httpx.Response(200, json={"product": {"product_name": name}})
+
+    with pytest.raises(ProductLookupError, match="нет названия"):
+        lookup_product(BARCODE, transport=httpx.MockTransport(respond))
+
+
+def test_product_name_must_fit_on_one_line():
+    def respond(request):
+        return httpx.Response(200, json={"product": {"product_name": "Хлеб\nржаной"}})
+
+    with pytest.raises(ProductLookupError, match="непригодное название"):
+        lookup_product(BARCODE, transport=httpx.MockTransport(respond))

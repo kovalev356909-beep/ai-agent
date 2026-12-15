@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from unicodedata import category
 
 import httpx
 
@@ -60,9 +61,13 @@ def lookup_product(
     name = product.get("product_name") if isinstance(product, dict) else None
     if not isinstance(name, str) or not name.strip():
         raise ProductLookupError("в ответе Open Food Facts нет названия товара.")
+    name = name.strip()
+    # Название должно быть однострочным текстом, пригодным для вывода в UTF-8.
+    if any(category(char) in {"Cc", "Cs", "Zl", "Zp"} for char in name):
+        raise ProductLookupError("Open Food Facts вернул непригодное название товара.")
 
     grade = product.get("nutriscore_grade")
     score = grade.upper() if isinstance(grade, str) else None
     if score not in ("A", "B", "C", "D", "E"):
         score = None
-    return Product(name=name.strip(), nutri_score=score)
+    return Product(name=name, nutri_score=score)
