@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from chat import ChatError, ChatSession, SYSTEM_PROMPT, TIMEOUT
+from chat import SYSTEM_PROMPT, TIMEOUT, ChatError, ChatSession
 
 
 @pytest.fixture(autouse=True)
@@ -87,6 +87,14 @@ def test_missing_setting(monkeypatch, name):
 
 def test_invalid_url(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "отсутствует адрес")
+    with pytest.raises(ChatError, match="проверьте настройки"):
+        ChatSession().ask(
+            "Чай?", transport=httpx.MockTransport(lambda _: pytest.fail())
+        )
+
+
+def test_invalid_header_setting(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "два слова")
     with pytest.raises(ChatError, match="проверьте настройки"):
         ChatSession().ask(
             "Чай?", transport=httpx.MockTransport(lambda _: pytest.fail())
