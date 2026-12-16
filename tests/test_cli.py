@@ -180,3 +180,28 @@ def test_product_cli_keeps_cart_after_lookup_error(
     assert reopened.returncode == 0, reopened.stderr
     assert "Итого к оплате: 125 руб." in reopened.stdout
     assert cart_file.read_bytes() == original_cart
+
+
+def test_chat_commands_and_return(tmp_path, monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    result = run_cli(
+        tmp_path,
+        "help",
+        "chat лишнее",
+        "add Хлеб 50",
+        "chat",
+        "",
+        "/clear",
+        "/ошибка",
+        "Что купить?",
+        "/exit",
+        "list",
+        "exit",
+    )
+    assert result.returncode == 0
+    assert "Советы по покупкам" in result.stdout
+    assert "не принимает аргументы" in result.stdout
+    assert "История чата очищена." in result.stdout
+    assert "доступны /clear и /exit" in result.stdout
+    assert result.stdout.count("задайте LLM_BASE_URL") == 1
+    assert "1. Хлеб — 50 руб." in result.stdout
