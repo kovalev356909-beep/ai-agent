@@ -1,4 +1,5 @@
 import logic
+from chat import ChatError, ChatSession
 from products import ProductLookupError, lookup_product
 from storage import StorageError
 
@@ -9,9 +10,35 @@ def print_help():
     print("  list                  - Показать корзину")
     print("  remove <номер>        - Удалить один товар по номеру из list")
     print("  product <штрихкод>    - Найти продукт в Open Food Facts")
+    print("  chat                  - Советы по покупкам (/clear, /exit)")
     print("  checkout              - Оформить заказ")
     print("  help                  - Показать эту справку")
     print("  exit                  - Выйти из программы\n")
+
+
+def run_chat():
+    session = ChatSession()
+    print("Чат запущен. /clear — очистить историю, /exit — вернуться к корзине.")
+    while True:
+        try:
+            prompt = input("Чат > ").strip()
+        except EOFError:
+            return
+        if not prompt:
+            continue
+        if prompt == "/exit":
+            return
+        if prompt == "/clear":
+            session.clear()
+            print("История чата очищена.")
+            continue
+        if prompt.startswith("/"):
+            print("Ошибка: в чате доступны /clear и /exit без аргументов.")
+            continue
+        try:
+            print(session.ask(prompt))
+        except ChatError as error:
+            print(f"Ошибка чата: {error}")
 
 
 def main():
@@ -36,7 +63,7 @@ def main():
         parts = user_input.split(maxsplit=2)
         command = parts[0].lower()
 
-        if command in {"list", "checkout", "help", "exit"} and len(parts) != 1:
+        if command in {"list", "checkout", "help", "exit", "chat"} and len(parts) != 1:
             print(f"Ошибка: команда '{command}' не принимает аргументы.")
             continue
 
@@ -44,6 +71,8 @@ def main():
             if command == "exit":
                 print("Пока! Хорошего дня.")
                 break
+            elif command == "chat":
+                run_chat()
             elif command == "help":
                 print_help()
             elif command == "add":
