@@ -117,3 +117,66 @@ def test_cli_can_retry_after_write_error(tmp_path, monkeypatch, capsys):
     assert "Корзина пуста." in output
     assert "Чай (75 руб.) добавлено" in output
     assert logic.load_cart() == [{"name": "Чай", "price": 75}]
+
+
+def test_product_input_errors_do_not_interrupt_cli(tmp_path):
+    result = run_cli(tmp_path, "help", "product", "product abc", "list", "exit")
+    assert result.returncode == 0
+    assert "product <штрихкод>" in result.stdout
+    assert "укажи один штрихкод" in result.stdout
+    assert "штрихкод должен содержать" in result.stdout
+    assert "Корзина пуста." in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        ("timeout", "истекло время ожидания Open Food Facts."),
+        ("missing_name", "в ответе Open Food Facts нет названия товара."),
+    ],
+)
+def test_product_cli_keeps_cart_after_lookup_error(
+    tmp_path, monkeypatch, capsys, failure, message
+):
+    import httpx
+
+    import products
+
+    seed = run_cli(tmp_path, "add Хлеб 50", "add Чай 75", "exit")
+    assert seed.returncode == 0, seed.stderr
+    cart_file = tmp_path / "data" / "cart.json"
+    original_cart = cart_file.read_bytes()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(logic, "cart", [])
+    attempts = iter([True, False])
+
+    def respond(request):
+        if next(attempts):
+            if failure == "timeout":
+                raise httpx.ReadTimeout("test timeout", request=request)
+            return httpx.Response(200, json={"product": {}})
+        return httpx.Response(200, json={"product": {"product_name": "Молоко"}})
+
+    def lookup(barcode):
+        return products.lookup_product(barcode, transport=httpx.MockTransport(respond))
+
+    monkeypatch.setattr(main, "lookup_product", lookup)
+    commands = iter(["product 3017620422003", "product 3017620422003", "list", "exit"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(commands))
+    main.main()
+
+    output = capsys.readouterr().out
+    assert f"Ошибка поиска товара: {message}" in output
+    assert "Товар: Молоко" in output
+    assert "Nutri-Score: нет данных" in output
+    assert "1. Хлеб — 50 руб." in output
+    assert "2. Чай — 75 руб." in output
+    assert "Итого к оплате: 125 руб." in output
+    assert "Пока!" in output
+    assert cart_file.read_bytes() == original_cart
+
+    reopened = run_cli(tmp_path, "list", "exit")
+    assert reopened.returncode == 0, reopened.stderr
+    assert "Итого к оплате: 125 руб." in reopened.stdout
+    assert cart_file.read_bytes() == original_cart

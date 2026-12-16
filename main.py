@@ -1,4 +1,5 @@
 import logic
+from products import ProductLookupError, lookup_product
 from storage import StorageError
 
 
@@ -7,6 +8,7 @@ def print_help():
     print("  add <название> <цена> - Добавить продукт (пример: add Хлеб 50)")
     print("  list                  - Показать корзину")
     print("  remove <номер>        - Удалить один товар по номеру из list")
+    print("  product <штрихкод>    - Найти продукт в Open Food Facts")
     print("  checkout              - Оформить заказ")
     print("  help                  - Показать эту справку")
     print("  exit                  - Выйти из программы\n")
@@ -54,6 +56,16 @@ def main():
                     print(logic.remove_product(parts[1]))
                 else:
                     print("Ошибка: укажи один номер товара. Пример: remove 1")
+            elif command == "product":
+                if len(parts) != 2:
+                    print("Ошибка: укажи один штрихкод. Пример: product 3017620422003")
+                    continue
+                product = lookup_product(parts[1])
+                print(f"Товар: {product.name}")
+                if product.nutri_score:
+                    print(f"Nutri-Score: {product.nutri_score}")
+                else:
+                    print("Nutri-Score: нет данных")
             elif command == "list":
                 print(logic.show_cart())
             elif command == "checkout":
@@ -63,6 +75,8 @@ def main():
                     f"Ошибка: неизвестная команда '{command}'. "
                     "Напиши 'help' для списка команд."
                 )
+        except ProductLookupError as error:
+            print(f"Ошибка поиска товара: {error}")
         except StorageError as error:
             print(f"Ошибка сохранения корзины: {error}")
 
